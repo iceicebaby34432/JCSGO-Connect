@@ -1,0 +1,2067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JCSGO CONNECT - Enhanced Marketplace</title>
+    <style>
+        body {
+            background: linear-gradient(-45deg, #3c00ff, #021764, #000022, #ffffff);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            color: #f8f4f4;
+            display: flex;
+            flex-direction: column;
+        }
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        header { display:flex; justify-content:space-between; align-items:center; padding:16px 24px; }
+        .header-actions { display:flex; align-items:center; gap:12px; }
+        #logout-button {background-color:#e53935; color:white; border:none; padding:8px 16px; border-radius:6px; font-weight:bold; cursor:pointer;}
+        #logout-button:hover { background-color:#c62828; }
+        header .brand { display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
+        #cart-toggle { position:relative; background: rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); padding:8px 12px; border-radius:28px; cursor:pointer; display:flex; align-items:center; gap:10px; color:white; }
+        #cart-toggle svg { width:22px; height:22px; fill:currentColor; }
+        #cart-count { background:#ff5722; color:white; font-weight:bold; border-radius:999px; padding:2px 8px; font-size:12px; min-width:22px; text-align:center; display:inline-block; }
+        /* Cart sidebar (Lazada-like) */
+        #cart { position:fixed; top:0; right:0; height:100vh; width:360px; max-width:95%; transform:translateX(100%); transition:transform .36s cubic-bezier(.2,.8,.2,1); z-index:1200; background:linear-gradient(180deg, rgba(255,255,255,0.98), rgba(250,250,250,0.98)); color:#111; box-shadow: -12px 0 30px rgba(0,0,0,0.4); border-left:4px solid rgba(62,17,243,0.5); padding:20px; overflow:auto; display:block; }
+        #cart.open { transform:translateX(0); }
+        #cart h2 { color:#021764; text-align:left; margin-top:6px; }
+        #cart .close-cart { position:absolute; left:12px; top:12px; background:transparent; border:none; font-size:20px; cursor:pointer; color:#021764; }
+        /* hide the inline cart in document flow */
+        #cart-placeholder { display:none; }
+        @media (max-width:768px){ #cart { width:100%; } }
+        header {
+            background-color: rgba(10, 71, 203, 0.8);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        nav {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            flex-wrap: wrap;
+        }
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+            padding: 10px 20px;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+        nav a:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+        #search-bar {
+            margin: 20px auto;
+            width: 90%;
+            max-width: 800px;
+            display: flex;
+            justify-content: center;
+            background-color: #66666682;
+        }
+        #search-input {
+            width: 100%;
+            max-width: 600px;
+            padding: 12px;
+            font-size: 16px;
+            border: 1px solid #0407b89d;
+            border-radius: 4px 0 0 4px;
+            outline: none;
+        }
+        #search-button {
+            padding: 12px 20px;
+            background-color: #4caf4f00;
+            color: white;
+            border: none;
+            border-radius: 0 4px 4px 0;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        #search-button:hover {
+            background-color: #0cb1c4;
+        }
+        #categories {
+            display: none; /* Hidden since nav bar replaces it */
+        }
+        #items {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px;
+            padding: 20px;
+        }
+        .item {
+            background-color: rgba(255, 255, 255, 0.9);
+            border: 1px solid #0816d9;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+            display: none;
+        }
+        .item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+        .item img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+        .item h3 {
+            margin: 15px 0 10px;
+            font-size: 20px;
+            color: #333;
+        }
+        .item p {
+            color: #666;
+            margin: 5px 0;
+        }
+        .size-options {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .size-options button {
+            background-color: #4caf50;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-weight: bold;
+            transition: background-color 0.3s;
+            min-width: 100px;
+            flex: 1 1 45%;
+            max-width: 48%;
+        }
+        .size-options button:hover {
+            background-color: #45a049;
+        }
+        .video-preview {
+            margin-top: 10px;
+            font-style: italic;
+            color: #555;
+            font-size: 14px;
+        }
+        .show {
+            display: block;
+        }
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+            padding-top: 60px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .modal.show {
+            opacity: 1;
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 600px;
+            border-radius: 8px;
+            color: #333;
+            transform: scale(0.9) translateY(-20px);
+            opacity: 0;
+            transition: transform 0.4s ease, opacity 0.4s ease;
+        }
+        .modal.show .modal-content {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+        }
+        @keyframes fadeInScale {
+            from {
+                transform: scale(0.9) translateY(-20px);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
+        }
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .close:hover,
+        .close:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        #payment-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        #payment-form label {
+            font-weight: bold;
+        }
+        #payment-form select,
+        #payment-form input {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        #pay-button {
+            background-color: #4caf50;
+            color: white;
+            border: none;
+            padding: 15px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 18px;
+            transition: background-color 0.3s;
+        }
+        #pay-button:hover {
+            background-color: #45a049;
+        }
+        #confirmation-modal .modal-content {
+            text-align: center;
+        }
+        #confirmation-modal h2 {
+            color: #4caf50;
+        }
+        footer {
+            background-color: rgba(10, 71, 203, 0.8);
+            color: white;
+            text-align: center;
+            padding: 10px;
+            margin-top: auto;
+        }
+        /* Media Queries for Responsiveness */
+        @media (max-width: 768px) {
+            #items {
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+                gap: 15px;
+                margin: 10px;
+                padding: 10px;
+            }
+            .item img {
+                height: 150px;
+            }
+            .item h3 {
+                font-size: 18px;
+            }
+            .size-options button {
+                min-width: auto;
+                flex: 1 1 100%;
+                max-width: none;
+            }
+            nav {
+                gap: 10px;
+                padding: 5px;
+            }
+            nav a {
+                padding: 8px 15px;
+                font-size: 14px;
+            }
+            header {
+                padding: 15px;
+            }
+            #search-bar { margin:0; width:360px; max-width:45vw; display:flex; align-items:center; }
+            #search-input { width:100%; max-width:none; border-radius:4px 0 0 4px; }
+            #search-button { border-radius:0 4px 4px 0; }
+            #cart {
+                padding: 15px;
+                margin: 10px auto;
+            }
+            #checkout-button {
+                width: 100%;
+                max-width: none;
+            }
+            .modal-content {
+                width: 90%;
+                padding: 15px;
+            }
+        }
+        @media (max-width: 480px) {
+            #items {
+                grid-template-columns: 1fr;
+            }
+            .item {
+                padding: 10px;
+            }
+            .item h3 {
+                font-size: 16px;
+            }
+            nav {
+                flex-direction: column;
+                gap: 5px;
+            }
+            nav a {
+                width: 100%;
+                text-align: center;
+                padding: 10px;
+            }
+            header h1 {
+                font-size: 24px;
+            }
+            header p {
+                font-size: 14px;
+            }
+        }
+        /* Home / Hero section */
+        .hero {
+            width: 97.4%;
+            padding: 40px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+            background: linear-gradient(90deg, rgba(2,23,100,0.95), rgba(10,71,203,0.85));
+            color: #fff;
+            text-align: center;
+            flex-wrap: wrap;
+        }
+        .hero .hero-content { max-width: 500px; }
+        .hero h2 { margin: 0 0 10px; font-size: 32px; color: #fff; }
+        .hero p { margin: 0 0 18px; color: rgba(255,255,255,0.9); font-size: 16px; }
+        .hero .cta {
+            display:inline-block;
+            background: #ff7a18;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 6px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            border: none;
+        }
+        .hero .secondary {
+            display:inline-block;
+            background: transparent;
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: underline;
+            border: 1px solid rgba(255,255,255,0.12);
+            margin-left: 8px;
+        }
+        @media (max-width:768px) {
+            .hero h2 { font-size: 24px; }
+            .hero p { font-size: 14px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <h1 style="margin:0;">JCSGO CONNECT</h1>
+            <p style="margin:0; font-size:14px;">Explore, connect, and buy premium school supplies and uniforms!</p>
+        </div>
+        <div class="header-actions">
+            <div id="search-bar" aria-label="Search">
+                <input type="text" id="search-input" placeholder="Search for items...">
+                <button id="search-button">Search</button>
+            </div>
+            <div id="cart-toggle" title="Open cart" role="button" aria-controls="cart" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2S15.9 22 17 22s2-.9 2-2-.9-2-2-2zM7.16 14l.84-2h7.45c.75 0 1.41-.41 1.75-1.03L21 4H6.21l-.94-2H1v2h2l3.6 7.59-1.35 2.44C5.11 15.53 6 17 7.34 17h9.88v-2H7.42l-.26-.5z"/></svg>
+                <span id="cart-count" aria-live="polite">0</span>
+            </div>
+            <button id="logout-button">Logout</button>
+        </div>
+    </header>
+    <!-- Home / Hero screen -->
+    <section class="hero" id="home-screen" aria-label="Welcome">
+        <div class="hero-content">
+            <h2>Welcome to JCSGO CONNECT</h2>
+            <p>One-stop marketplace for school uniforms, P.E. kits, jackets and everyday school supplies.
+               Browse curated items, and checkout securely — all in one place.</p>
+            <div>
+                <button class="cta" id="shop-now">Shop Now</button>
+                <button class="secondary" id="learn-more">Learn More</button>
+            </div>
+        </div>
+    </section>
+
+    <nav>
+        <a href="#" id="home-button">Home</a>
+        <a href="#boys" data-category="boys">Boys Section</a>
+        <a href="#girls" data-category="girls">Girls Section</a>
+        <a href="#jackets" data-category="jackets">Jackets</a>
+        <a href="#pe" data-category="pe">P.E</a>
+        <a href="#supplies" data-category="supplies">School Supplies</a>
+    </nav>
+
+    <!-- Items reorganized by proper categories -->
+    <div id="items">
+       <div class="item" data-category="boys" data-keywords="polo shirt uniform clothing blue uniform senior high">
+            <img src="BLUE POLO.jpeg" alt="Senior High Blue Polo Shirt">
+            <h3>Senior High Blue Polo Shirt</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-size="S" data-price="445">S - Php 445</button>
+                <button class="add-to-cart" data-size="M" data-price="445">M - Php 445</button>
+                <button class="add-to-cart" data-size="L" data-price="445">L - Php 445</button>
+                <button class="add-to-cart" data-size="XL" data-price="445">XL - Php 445</button>
+                <button class="add-to-cart" data-size="2XL" data-price="475">2XL - Php 475</button>
+                <button class="add-to-cart" data-size="3XL" data-price="475">3XL - Php 475</button>
+                <button class="add-to-cart" data-size="4XL" data-price="490">4XL - Php 490</button>
+                <button class="add-to-cart" data-size="5XL" data-price="490">5XL - Php 490</button>
+            </div>
+        </div>
+        <div class="item" data-category="boys" data-keywords="barong polo shirt clothing uniform">
+            <img src="https://via.placeholder.com/250x200?text=Barong" alt="Barong">
+            <h3>Barong</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-size="XS" data-price="520">XS - Php 520</button>
+                <button class="add-to-cart" data-size="S" data-price="520">S - Php 520</button>
+                <button class="add-to-cart" data-size="M" data-price="520">M - Php 520</button>
+                <button class="add-to-cart" data-size="L" data-price="520">L - Php 520</button>
+                <button class="add-to-cart" data-size="XL" data-price="520">XL - Php 520</button>
+                <button class="add-to-cart" data-size="2XL" data-price="570">2XL - Php 570</button>
+                <button class="add-to-cart" data-size="3XL" data-price="570">3XL - Php 570</button>
+                <button class="add-to-cart" data-size="4XL" data-price="620">4XL - Php 620</button>
+                <button class="add-to-cart" data-size="5XL" data-price="620">5XL - Php 620</button>
+            </div>
+        </div>
+        <div class="item" data-category="boys" data-keywords="black pants uniform clothing">
+            <img src="BLACK PANTS.jpeg" alt="Black Pants">
+            <h3>Black Pants</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-size="S" data-price="370">S - Php 370</button>
+                <button class="add-to-cart" data-size="M" data-price="370">M - Php 370</button>
+                <button class="add-to-cart" data-size="L" data-price="370">L - Php 370</button>
+                <button class="add-to-cart" data-size="XL" data-price="370">XL - Php 370</button>
+                <button class="add-to-cart" data-size="2XL" data-price="420">2XL - Php 420</button>
+                <button class="add-to-cart" data-size="3XL" data-price="420">3XL - Php 420</button>
+                <button class="add-to-cart" data-size="4XL" data-price="470">4XL - Php 470</button>
+                <button class="add-to-cart" data-size="5XL" data-price="470">5XL - Php 470</button>
+            </div>
+        </div>
+
+        <!-- Girls Section -->
+        <div class="item" data-category="girls" data-keywords="polo shirt uniform clothing blue uniform senior high">
+            <img src="BLUE POLO.jpeg" alt="Senior High Blue Polo Shirt">
+            <h3>Senior High Blue Polo Shirt</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-size="S" data-price="445">S - Php 445</button>
+                <button class="add-to-cart" data-size="M" data-price="445">M - Php 445</button>
+                <button class="add-to-cart" data-size="L" data-price="445">L - Php 445</button>
+                <button class="add-to-cart" data-size="XL" data-price="445">XL - Php 445</button>
+                <button class="add-to-cart" data-size="2XL" data-price="475">2XL - Php 475</button>
+                <button class="add-to-cart" data-size="3XL" data-price="475">3XL - Php 475</button>
+                <button class="add-to-cart" data-size="4XL" data-price="490">4XL - Php 490</button>
+                <button class="add-to-cart" data-size="5XL" data-price="490">5XL - Php 490</button>
+            </div>
+        </div>
+        <div class="item" data-category="girls" data-keywords="blouse female clothing girls uniform">
+            <img src="Blouse.jpeg" alt="Blouse">
+            <h3>Blouse</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-size="S" data-price="505">S - Php 505</button>
+                <button class="add-to-cart" data-size="M" data-price="505">M - Php 505</button>
+                <button class="add-to-cart" data-size="L" data-price="505">L - Php 505</button>
+                <button class="add-to-cart" data-size="XL" data-price="505">XL - Php 505</button>
+                <button class="add-to-cart" data-size="2XL" data-price="555">2XL - Php 555</button>
+                <button class="add-to-cart" data-size="3XL" data-price="555">3XL - Php 555</button>
+                <button class="add-to-cart" data-size="4XL" data-price="605">4XL - Php 605</button>
+                <button class="add-to-cart" data-size="5XL" data-price="605">5XL - Php 605</button>
+            </div>
+        </div>
+        <div class="item" data-category="girls" data-keywords="skirt pants female clothing">
+            <img src="Skirt.jpeg" alt="Skirt">
+            <h3>Skirt</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-size="S" data-price="400">S - Php 400</button>
+                <button class="add-to-cart" data-size="M" data-price="400">M - Php 400</button>
+                <button class="add-to-cart" data-size="L" data-price="400">L - Php 400</button>
+                <button class="add-to-cart" data-size="2XL" data-price="420">2XL - Php 420</button>
+                <button class="add-to-cart" data-size="3XL" data-price="420">3XL - Php 420</button>
+                <button class="add-to-cart" data-size="4XL" data-price="440">4XL - Php 440</button>
+                <button class="add-to-cart" data-size="5XL" data-price="440">5XL - Php 440</button>
+            </div>
+        </div>
+
+        <!-- Jackets -->
+        <div class="item" data-category="jackets" data-keywords="windbreaker jacket outerwear">
+            <img src="windbreaker.jpeg" alt="Windbreaker">
+            <h3>Windbreaker</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="1250">Add to Cart - Php 1,250</button>
+            </div>
+        </div>
+        <div class="item" data-category="jackets" data-keywords="jca hoodie jacket outerwear">
+            <img src="hoodie.jpeg" alt="JCA Hoodie Jacket">
+            <h3>JCA Hoodie Jacket</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="1500">Add to Cart - Php 1,500</button>
+            </div>
+        </div>
+
+
+        <!-- P.E -->
+        <div class="item" data-category="pe" data-keywords="senior high pe shirt sports clothing">
+            <img src="PE SHIRT.jpeg" alt="Senior High P.E Shirt">
+            <h3>Senior High P.E Shirt</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-size="XS" data-price="440">XS - Php 440</button>
+                <button class="add-to-cart" data-size="S" data-price="440">S - Php 440</button>
+                <button class="add-to-cart" data-size="M" data-price="440">M - Php 440</button>
+                <button class="add-to-cart" data-size="L" data-price="440">L - Php 440</button>
+                <button class="add-to-cart" data-size="XL" data-price="440">XL - Php 440</button>
+                <button class="add-to-cart" data-size="2XL" data-price="500">2XL - Php 500</button>
+                <button class="add-to-cart" data-size="3XL" data-price="500">3XL - Php 500</button>
+                <button class="add-to-cart" data-size="4XL" data-price="550">4XL - Php 550</button>
+                <button class="add-to-cart" data-size="5XL" data-price="550">5XL - Php 550</button>
+            </div>
+        </div>
+        <div class="item" data-category="pe" data-keywords="jogging pants sports clothing">
+            <img src="PE PANTS.jpeg" alt="Jogging Pants">
+            <h3>Jogging Pants</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-size="XS" data-price="480">XS - Php 480</button>
+                <button class="add-to-cart" data-size="S" data-price="480">S - Php 480</button>
+                <button class="add-to-cart" data-size="M" data-price="480">M - Php 480</button>
+                <button class="add-to-cart" data-size="L" data-price="480">L - Php 480</button>
+                <button class="add-to-cart" data-size="XL" data-price="480">XL - Php 480</button>
+                <button class="add-to-cart" data-size="2XL" data-price="520">2XL - Php 520</button>
+                <button class="add-to-cart" data-size="3XL" data-price="520">3XL - Php 520</button>
+                <button class="add-to-cart" data-size="4XL" data-price="590">4XL - Php 590</button>
+                <button class="add-to-cart" data-size="5XL" data-price="590">5XL - Php 590</button>
+            </div>
+        </div>
+
+        <!-- School Supplies Category -->
+        <div class="item" data-category="supplies" data-keywords="ballpen (black flexi )">
+            <img src="https://www.bizasiatrading.com/cdn/shop/products/FLEX-STICK-BALLPEN-BLACK-0.5_1200x1200.jpg?v=1592152550" alt="BALLPEN (BLACK FLEXI)">
+            <h3>BALLPEN (BLACK FLEXI)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="15">Add to Cart - Php 15</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="ballpen (black panda)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRB45Q1dqvdIdb8vB0J0IUXrgv8uz7fDPAOHg&s" alt="BALLPEN (BLACK PANDA)">
+            <h3>BALLPEN (BLACK PANDA)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="15">Add to Cart - Php 15</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="ballpen (blue flexi)">
+            <img src="https://www.bizasiatrading.com/cdn/shop/products/FLEX-STICK-BALLPEN-BLUE-0.5_1200x1200.jpg?v=1592152976" alt="BALLPEN (BLUE FLEXI)">
+            <h3>BALLPEN (BLUE FLEXI)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="15">Add to Cart - Php 15</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="ballpen (green flexi)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR4C9l55J7aEMpw3j1HkjkNftu1jvyKjiV95A&s" alt="BALLPEN (GREEN FLEXI)">
+            <h3>BALLPEN (GREEN FLEXI)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="15">Add to Cart - Php 15</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="ballpen (red flexi)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSXTYpYCSHTUeYT4Oq4FZWfxgEYGGI2fAQruw&s" alt="BALLPEN (RED FLEXI)">
+            <h3>BALLPEN (RED FLEXI)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="15">Add to Cart - Php 15</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="battery 2aa (energizer)">
+            <img src="https://shopsuki.ph/cdn/shop/files/102053619_7c051a46-47a6-4346-bbd8-6766e63e8c04_800x.png?v=1733488015" alt="BATTERY 2AA (ENERGIZER)">
+            <h3>BATTERY 2AA (ENERGIZER)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="battery 2aa (ordinary)">
+            <img src="https://ke.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/04/6239423/1.jpg?2122" alt="BATTERY 2AA (ORDINARY)">
+            <h3>BATTERY 2AA (ORDINARY)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="battery 3aaa (ordinary)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQM_nqFtHMmSc-yIMVeLGka1R86sPgIkIAQHg&s" alt="BATTERY 3AAA (ORDINARY)">
+            <h3>BATTERY 3AAA (ORDINARY)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="bond paper #16 pilot (per rim)">
+            <img src="https://ph-test-11.slatic.net/p/4517a4f7e3f25f688267ebfdbacaf36e.jpg" alt="BOND PAPER #16 PILOT (PER RIM)">
+            <h3>BOND PAPER #16 PILOT (PER RIM)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="250">Add to Cart - Php 250</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="bond paper (long) (per rim)">
+            <img src="https://ph-test-11.slatic.net/p/a566d6667059cac58271367594db21dd.jpg" alt="BOND PAPER (LONG) (PER RIM)">
+            <h3>BOND PAPER (LONG) (PER RIM)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="250">Add to Cart - Php 250</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="bond paper (short) (per rim)">
+            <img src="https://ph-test-11.slatic.net/p/a566d6667059cac58271367594db21dd.jpg" alt="BOND PAPER (SHORT) (PER RIM)">
+            <h3>BOND PAPER (SHORT) (PER RIM)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="250">Add to Cart - Php 250</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="bond paper a4 (per rim)">
+            <img src="https://ph-test-11.slatic.net/p/a566d6667059cac58271367594db21dd.jpg" alt="BOND PAPER A4 (PER RIM)">
+            <h3>BOND PAPER A4 (PER RIM)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="250">Add to Cart - Php 250</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="bond paper long (per rim)">
+            <img src="https://ph-test-11.slatic.net/p/a566d6667059cac58271367594db21dd.jpg" alt="BOND PAPER LONG (PER RIM)">
+            <h3>BOND PAPER LONG (PER RIM)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="250">Add to Cart - Php 250</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="bond paper short (per rim)">
+            <img src="https://ph-test-11.slatic.net/p/a566d6667059cac58271367594db21dd.jpg" alt="BOND PAPER SHORT (PER RIM)">
+            <h3>BOND PAPER SHORT (PER RIM)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="250">Add to Cart - Php 250</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="brown envelope (long)">
+            <img src="https://oneclick.ph/cdn/shop/products/BrownEnvelopeLong150lbs50_s.jpg?v=1587986170" alt="BROWN ENVELOPE (LONG)">
+            <h3>BROWN ENVELOPE (LONG)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="5">Add to Cart - Php 5</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="brown envelope (short)">
+            <img src="https://projectworkshopph.com/cdn/shop/products/brownenvelope.jpg?v=1590964032" alt="BROWN ENVELOPE (SHORT)">
+            <h3>BROWN ENVELOPE (SHORT)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="5">Add to Cart - Php 5</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="carbon paper (per pack)">
+            <img src="https://m.media-amazon.com/images/I/71wh6WbChtL._AC_SL1500_.jpg" alt="CARBON PAPER (PER PACK)">
+            <h3>CARBON PAPER (PER PACK)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="100">Add to Cart - Php 100</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="cartolina (black)">
+            <img src="https://ibitsphil.com/wp-content/uploads/2017/10/Black-Cartolina.jpg" alt="CARTOLINA (BLACK)">
+            <h3>CARTOLINA (BLACK)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="10">Add to Cart - Php 10</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="cartolina (blue)">
+            <img src="https://i0.wp.com/ibitsphil.com/wp-content/uploads/2017/10/KS-Vellum-Cartolina-Dark-Blue.jpg?fit=640%2C398&ssl=1" alt="CARTOLINA (BLUE)">
+            <h3>CARTOLINA (BLUE)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="10">Add to Cart - Php 10</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="cartolina (green)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSb7oVtw-1nieEtilBeZWFgH8woov_OpACQlA&s" alt="CARTOLINA (GREEN)">
+            <h3>CARTOLINA (GREEN)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="10">Add to Cart - Php 10</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="cartolina (pink)">
+            <img src="https://nesabel.com/cdn/shop/products/5c1dc3cff508a0b1e2453609c4492963_04f2f836-0638-42f3-a294-466203682e16_2048x.jpg?v=1628527189" alt="CARTOLINA (PINK)">
+            <h3>CARTOLINA (PINK)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="10">Add to Cart - Php 10</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="cartolina (red)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTMoiMGC2VWGoS1gohUey3j6KxgLUok_z__Kg&s" alt="CARTOLINA (RED)">
+            <h3>CARTOLINA (RED)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="10">Add to Cart - Php 10</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="cartolina (white)">
+            <img src="https://ibitsphil.com/wp-content/uploads/2017/11/Cartolina-White.jpg" alt="CARTOLINA (WHITE)">
+            <h3>CARTOLINA (WHITE)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="10">Add to Cart - Php 10</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="cartolina (yellow)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZu988m-guJhc9r-Wci2bOkDZfImsen7LR8A&s" alt="CARTOLINA (YELLOW)">
+            <h3>CARTOLINA (YELLOW)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="10">Add to Cart - Php 10</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="cash register tape (per roll)">
+            <img src="https://officeworks-dcn.sgp1.digitaloceanspaces.com/2022/05/H58b8681394dc4169ad5d260ed23892669.jpg" alt="CASH REGISTER TAPE (PER ROLL)">
+            <h3>CASH REGISTER TAPE (PER ROLL)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="chalk (per box)">
+            <img src="https://hbw.ph/wp-content/uploads/2023/05/white-chalk-1-scaled.jpg" alt="CHALK (PER BOX)">
+            <h3>CHALK (PER BOX)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="clay">
+            <img src="https://m.media-amazon.com/images/I/61EyJsT9ASL.jpg" alt="CLAY">
+            <h3>CLAY</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="clearbook  (long)">
+            <img src="https://hbw.ph/wp-content/uploads/2023/07/clear-book-2720b-FC-front-scaled.jpg" alt="CLEARBOOK  (LONG)">
+            <h3>CLEARBOOK  (LONG)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="clearbook (short)">
+            <img src="https://hbw.ph/wp-content/uploads/2023/07/clear-book-2320b-short-front-scaled.jpg" alt="CLEARBOOK (SHORT)">
+            <h3>CLEARBOOK (SHORT)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="clearbook green">
+            <img src="https://onlinebooking.hchs.edu.ph/wp-content/uploads/2023/06/green-cb.png" alt="CLEARBOOK GREEN">
+            <h3>CLEARBOOK GREEN</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="clearbook red (long)">
+            <img src="https://hbw.ph/wp-content/uploads/2017/10/hbw-clear-book-long-2720.jpg" alt="CLEARBOOK RED (LONG)">
+            <h3>CLEARBOOK RED (LONG)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="clearbook yellow">
+            <img src="https://hbw.ph/wp-content/uploads/2018/10/Clear-Book-neon-Long-Yellow.jpg" alt="CLEARBOOK YELLOW">
+            <h3>CLEARBOOK YELLOW</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="colored paper (per pack)">
+            <img src="https://www.officewarehouse.com.ph/__resources/_web_data_/products/products/image_gallery/4314_4328.jpg" alt="COLORED PAPER (PER PACK)">
+            <h3>COLORED PAPER (PER PACK)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="colored paper (per rim)">
+            <img src="https://www.officewarehouse.com.ph/__resources/_web_data_/products/products/image_gallery/4314_4328.jpg" alt="COLORED PAPER (PER RIM)">
+            <h3>COLORED PAPER (PER RIM)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="compass">
+            <img src="https://ph-test-11.slatic.net/p/89ea6075e714f0429fb3b4b31731b4c6.jpg" alt="COMPASS">
+            <h3>COMPASS</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="correction tape">
+            <img src="https://www.officewarehouse.com.ph/__resources/_web_data_/products/products/image_gallery/5448_4794.jpg" alt="CORRECTION TAPE">
+            <h3>CORRECTION TAPE</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="crayons">
+            <img src="https://artwhale.ph/wp-content/uploads/2020/06/Crayola-Crayons-24-Set.jpg" alt="CRAYONS">
+            <h3>CRAYONS</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="dong-a">
+            <img src="https://oneclick.ph/cdn/shop/products/Dong-AMyGelPen0.7mmBlack.jpg?v=1588681077" alt="DONG-A">
+            <h3>DONG-A</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="dong-a refill (.3)">
+            <img src="https://store.iloilosupermart.com/wp-content/uploads/2022/10/73.jpg" alt="DONG-A REFILL (.3)">
+            <h3>DONG-A REFILL (.3)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="10">Add to Cart - Php 10</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="dong-a refill (.5)">
+            <img src="https://www.officewarehouse.com.ph/__resources/_web_data_/products/products/image_gallery/4277_235.jpg" alt="DONG-A REFILL (.5)">
+            <h3>DONG-A REFILL (.5)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="10">Add to Cart - Php 10</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="double sided tape">
+            <img src="https://hbw.ph/wp-content/uploads/2017/10/Double-Sided-Tape-18mm-11yrds-1.jpg" alt="DOUBLE SIDED TAPE">
+            <h3>DOUBLE SIDED TAPE</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="envelope (long)">
+            <img src="https://www.srssulit.com/wp-content/uploads/products/20199-1.png" alt="ENVELOPE (LONG)">
+            <h3>ENVELOPE (LONG)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="5">Add to Cart - Php 5</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="envelope (short)">
+            <img src="https://officeworks-dcn.sgp1.digitaloceanspaces.com/2022/03/Adventurer-Plastic-Envelope-Short.jpg" alt="ENVELOPE (SHORT)">
+            <h3>ENVELOPE (SHORT)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="5">Add to Cart - Php 5</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="eraser">
+            <img src="https://www.officewarehouse.com.ph/__resources/_web_data_/products/products/image_gallery/7862_1740.jpg" alt="ERASER">
+            <h3>ERASER</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="10">Add to Cart - Php 10</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="eraser black board">
+            <img src="https://officeworks-dcn.sgp1.digitaloceanspaces.com/2021/10/Joy-Whiteboard-Eraser_yellow.jpg" alt="ERASER BLACK BOARD">
+            <h3>ERASER BLACK BOARD</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="10">Add to Cart - Php 10</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="fastener">
+            <img src="https://hbw.ph/wp-content/uploads/2017/10/pf-750p-fasteners.jpg" alt="FASTENER">
+            <h3>FASTENER</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="filler notebook">
+            <img src="https://projectworkshopph.com/cdn/shop/files/FocusFillerA510pcsSet.v01-1.png?v=1695316357" alt="FILLER NOTEBOOK">
+            <h3>FILLER NOTEBOOK</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="finlit notebook">
+            <img src="https://via.placeholder.com/250x200?text=FINLIT+NOTEBOOK" alt="FINLIT NOTEBOOK">
+            <h3>FINLIT NOTEBOOK</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="folder (long)">
+            <img src="https://officemono.com/cdn/shop/products/PlasticFolderLongWhite_800x.jpg?v=1646190395" alt="FOLDER (LONG)">
+            <h3>FOLDER (LONG)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="10">Add to Cart - Php 10</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="folder (short)">
+            <img src="https://officeworks-dcn.sgp1.digitaloceanspaces.com/2020/01/WHITE-FOLDER_SHORT_BATES.jpg" alt="FOLDER (SHORT)">
+            <h3>FOLDER (SHORT)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="10">Add to Cart - Php 10</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="g-tech (.3)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0zkzVLiqLhxh0V0Mu2Ic-iq4btLfP_rdnTg&s" alt="G-TECH (.3)">
+            <h3>G-TECH (.3)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="g-tech (.4 red) pen">
+            <img src="https://www.bizasiatrading.com/cdn/shop/products/PILOT-SIGNPEN-G-TEC-0.4-RED_600x600.jpg?v=1592575425" alt="G-TECH (.4 RED)">
+            <h3>G-TECH (.4 RED)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="g-tech (.4) pen">
+            <img src="https://www.officewarehouse.com.ph/__resources/_web_data_/products/products/images/129.jpg" alt="G-TECH (.4)">
+            <h3>G-TECH (.4)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="glue (roller/sponge)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ39ehVPO71UovNUZrkGiB0v4JvVE8HZZTdiw&s" alt="GLUE (ROLLER/SPONGE)">
+            <h3>GLUE (ROLLER/SPONGE)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="glue (stick roller)">
+            <img src="https://www.officewarehouse.com.ph/__resources/_web_data_/products/products/image_gallery/7539_3797.jpg" alt="GLUE (STICK ROLLER)">
+            <h3>GLUE (STICK ROLLER)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="glue elmer's 40grams">
+            <img src="https://www.officewarehouse.com.ph/__resources/_web_data_/products/products/images/1422.jpg" alt="GLUE ELMER'S 40GRAMS">
+            <h3>GLUE ELMER'S 40GRAMS</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="glue gun (long)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQlS9mBVLXlAkdZhNf19s6NPCcL3_gaWWWYqQ&s" alt="GLUE GUN (LONG)">
+            <h3>GLUE GUN (LONG)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="glue gun (small)">
+            <img src="https://ph-test-11.slatic.net/p/39cbb389a5fd7abb42934ddc204042a2.jpg" alt="GLUE GUN (SMALL)">
+            <h3>GLUE GUN (SMALL)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="glue gun stick (medium)">
+            <img src="https://www.officewarehouse.com.ph/__resources/_web_data_/products/products/image_gallery/3627_1121.jpg" alt="GLUE GUN STICK (MEDIUM)">
+            <h3>GLUE GUN STICK (MEDIUM)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="glue gun stick (small)">
+            <img src="https://www.officewarehouse.com.ph/__resources/_web_data_/products/products/image_gallery/3627_1121.jpg" alt="GLUE GUN STICK (SMALL)">
+            <h3>GLUE GUN STICK (SMALL)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="glue roller">
+            <img src="https://m.media-amazon.com/images/I/71ZyOvaYeBL.jpg" alt="GLUE ROLLER">
+            <h3>GLUE ROLLER</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="glue sponge/clear">
+            <img src="https://via.placeholder.com/250x200?text=GLUE+SPONGE/CLEAR" alt="GLUE SPONGE/CLEAR">
+            <h3>GLUE SPONGE/CLEAR</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="graphing paper (per rim)">
+            <img src="https://millerpadsandpaper.com/cdn/shop/products/Quill_2mm_Graph_Paper_Ream_500_02530__55704_grande.jpg?v=1587049672" alt="GRAPHING PAPER (PER RIM)">
+            <h3>GRAPHING PAPER (PER RIM)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="200">Add to Cart - Php 200</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="highlighter (blue) blue">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRPnzYo07mC72i-m7JtyUAPO6Z5YSUhXP2soQ&s" alt="HIGHLIGHTER (BLUE)">
+            <h3>HIGHLIGHTER (BLUE)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="highlighter (green)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTLrsbM-snF76IXSUPkpYA017g3fo30pUp3Bw&s" alt="HIGHLIGHTER (GREEN)">
+            <h3>HIGHLIGHTER (GREEN)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="highlighter (orange)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS_obLkQ8H_BrSh2tMa1KQpbuzsjtGv3SzeGw&s" alt="HIGHLIGHTER (ORANGE)">
+            <h3>HIGHLIGHTER (ORANGE)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="highlighter (yellow green)">
+            <img src="https://officemono.com/cdn/shop/products/stabilo_boss_original_yellow_cebu_city_philippines.jpg?v=1620115276" alt="HIGHLIGHTER (YELLOW GREEN)">
+            <h3>HIGHLIGHTER (YELLOW GREEN)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="hp ink 60 black">
+            <img src="https://www.officewarehouse.com.ph/__resources/_web_data_/products/products/images/2834.jpg" alt="HP INK 60 BLACK">
+            <h3>HP INK 60 BLACK</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="500">Add to Cart - Php 500</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="hp ink 60 color">
+            <img src="https://cdn.cs.1worldsync.com/syndication/feeds/hp/inline-content/1N/1/F/D/8/7/1FD8706E89D084C926C8CEC5A74F609317466B34_i_400_featurtn.jpg" alt="HP INK 60 COLOR">
+            <h3>HP INK 60 COLOR</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="500">Add to Cart - Php 500</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="hp ink 678 black">
+            <img src="https://www.officewarehouse.com.ph/__resources/_web_data_/products/products/images/2897.jpg" alt="HP INK 678 BLACK">
+            <h3>HP INK 678 BLACK</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="500">Add to Cart - Php 500</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="hp ink 678 color">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJ4BZjfB2hoJSBbrCRI92nIaBFBq7N28toLg&s" alt="HP INK 678 COLOR">
+            <h3>HP INK 678 COLOR</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="500">Add to Cart - Php 500</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="illustration board (1 whole)">
+            <img src="https://papercart.ph/cdn/shop/files/Item_5_a70309f6-bbf2-4f7d-9885-5ce75712b998.png?v=1725521968&width=1946" alt="ILLUSTRATION BOARD (1 WHOLE)">
+            <h3>ILLUSTRATION BOARD (1 WHOLE)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="illustration board (1/2)">
+            <img src="https://officemono.com/cdn/shop/products/IllustrationBoard_800x.jpg?v=1646056687" alt="ILLUSTRATION BOARD (1/2)">
+            <h3>ILLUSTRATION BOARD (1/2)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="15">Add to Cart - Php 15</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="illustration board (1/4)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQFGN14lOaqaoFEUyNfUsYETYZs460RuLEkeg&s" alt="ILLUSTRATION BOARD (1/4)">
+            <h3>ILLUSTRATION BOARD (1/4)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="8">Add to Cart - Php 8</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="illustration board (1/8)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQYna3SeCcD-K3ydZ1qlkhmjXwVxn_TCwRhqA&s" alt="ILLUSTRATION BOARD (1/8)">
+            <h3>ILLUSTRATION BOARD (1/8)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="4">Add to Cart - Php 4</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="index card (1/2 per pack)">
+            <img src="https://officeworks-dcn.sgp1.digitaloceanspaces.com/2022/05/Asian-Index-Card.jpg" alt="INDEX CARD (1/2 PER PACK)">
+            <h3>INDEX CARD (1/2 PER PACK)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="index card (1/4 per pack)">
+            <img src="https://officeworks-dcn.sgp1.digitaloceanspaces.com/2022/05/index-card.jpg" alt="INDEX CARD (1/4 PER PACK)">
+            <h3>INDEX CARD (1/4 PER PACK)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="index card (1/8 per pack)">
+            <img src="https://officeworks-dcn.sgp1.digitaloceanspaces.com/2022/05/Index-Card-1-8-1.jpg" alt="INDEX CARD (1/8 PER PACK)">
+            <h3>INDEX CARD (1/8 PER PACK)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="intermediate paper (per pad)">
+            <img src="https://tse2.mm.bing.net/th/id/OIP.MfZ0uBJBsSYoCvuwdWZpNQHaHa?cb=12&rs=1&pid=ImgDetMain&o=7&rm=3" alt="INTERMEDIATE PAPER (PER PAD)">
+            <h3>INTERMEDIATE PAPER (PER PAD)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="jca bookmark">
+            <img src="https://via.placeholder.com/250x200?text=JCA+BOOKMARK" alt="JCA BOOKMARK">
+            <h3>JCA BOOKMARK</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="jca fan">
+            <img src="https://via.placeholder.com/250x200?text=JCA+FAN" alt="JCA FAN">
+            <h3>JCA FAN</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="jca pen">
+            <img src="https://via.placeholder.com/250x200?text=JCA+PEN" alt="JCA PEN">
+            <h3>JCA PEN</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="jca umbrella">
+            <img src="https://via.placeholder.com/250x200?text=JCA+UMBRELLA" alt="JCA UMBRELLA">
+            <h3>JCA UMBRELLA</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="label sticker">
+            <img src="https://via.placeholder.com/250x200?text=LABEL+STICKER" alt="LABEL STICKER">
+            <h3>LABEL STICKER</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="log book">
+            <img src="https://via.placeholder.com/250x200?text=LOG+BOOK" alt="LOG BOOK">
+            <h3>LOG BOOK</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="100">Add to Cart - Php 100</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="manila paper">
+            <img src="https://lzd-img-global.slatic.net/g/p/21d94909235d5bc15babbc16c1340c64.jpg_720x720q80.jpg" alt="MANILA PAPER">
+            <h3>MANILA PAPER</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="5">Add to Cart - Php 5</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="masking tape">
+            <img src="https://www.aleenterprise.com/uploads/202543584/automotive-masking-tape3904a037-df8c-4d3a-ba9c-0eff36cd5353.jpg" alt="MASKING TAPE">
+            <h3>MASKING TAPE</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="masking tape (big)">
+            <img src="https://res.cloudinary.com/agrimark/image/upload/q_auto/f_auto/c_pad,h_570,w_570/v1/uploads/assets/F6749-Masking-60-48mmx40m-6001165022979-2-d179ab.png?_a=AAAH2AI" alt="MASKING TAPE (BIG)">
+            <h3>MASKING TAPE (BIG)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="masking tape (small)">
+            <img src="https://static.redasafe.com/media/catalog/product/3/m/3m_6.jpg?width=360&height=360&store=bh_en&image-type=small_image" alt="MASKING TAPE (SMALL)">
+            <h3>MASKING TAPE (SMALL)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="mighty bond">
+            <img src="https://cf.shopee.ph/file/e00d183b1398a02235d372f77fa1eec3" alt="MIGHTY BOND">
+            <h3>MIGHTY BOND</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="oslo paper">
+            <img src="https://tse2.mm.bing.net/th/id/OIP.MgyxBs8g2BhMp4ftxaNwDQHaJA?cb=12&rs=1&pid=ImgDetMain&o=7&rm=3" alt="OSLO PAPER">
+            <h3>OSLO PAPER</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="200">Add to Cart - Php 200</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="pad paper g1">
+            <img src="https://ph-test-11.slatic.net/p/1d85ffa2b52950906a94395080abcf5b.jpg" alt="PAD PAPER G1">
+            <h3>PAD PAPER G1</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="pad paper g2">
+            <img src="https://img.lazcdn.com/g/p/a9e6752342be64841b35f3f0ff49cc87.png_720x720q80.png" alt="PAD PAPER G2">
+            <h3>PAD PAPER G2</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="pad paper g3">
+            <img src="https://img.lazcdn.com/g/p/2f88607d9e74268759aab33dbb566365.jpg_720x720q80.jpg" alt="PAD PAPER G3">
+            <h3>PAD PAPER G3</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="pad paper g4">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQjCIkTcm8m41G9I1j7eYglkkczfSwo-VdvAg&s" alt="PAD PAPER G4">
+            <h3>PAD PAPER G4</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="paint">
+            <img src="https://img.lazcdn.com/g/p/d9a22e528acf9ad25610c850ba221a32.jpg_720x720q80.jpg" alt="PAINT">
+            <h3>PAINT</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="100">Add to Cart - Php 100</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="paint brush">
+            <img src="https://img.lazcdn.com/g/p/b9117b59fa7607bf148461308c91aa09.jpg_720x720q80.jpg" alt="PAINT BRUSH">
+            <h3>PAINT BRUSH</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="paper clip">
+            <img src="https://hbw.ph/wp-content/uploads/2017/10/33mm-box-2-scaled.jpg" alt="PAPER CLIP">
+            <h3>PAPER CLIP</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="paper clip big (per box)">
+            <img src="https://hbw.ph/wp-content/uploads/2017/10/50mm-box-2-scaled.jpg" alt="PAPER CLIP BIG (PER BOX)">
+            <h3>PAPER CLIP BIG (PER BOX)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="paper clip small (per box)">
+            <img src="https://hbw.ph/wp-content/uploads/2017/10/50mm-box-1-scaled.jpg" alt="PAPER CLIP SMALL (PER BOX)">
+            <h3>PAPER CLIP SMALL (PER BOX)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="paper fastener (per box)">
+            <img src="https://officemono.com/cdn/shop/products/PrincePlasticPaperFasteners_4346f823-4bc4-4d3b-a008-39233ef6d829.jpg?v=1646195910" alt="PAPER FASTENER (PER BOX)">
+            <h3>PAPER FASTENER (PER BOX)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="patches">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRj3PkqgmH_EEWWe8Awt9M-p0IMtB72V_ulwQ&s" alt="PATCHES">
+            <h3>PATCHES</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="pencil monggol 1">
+            <img src="https://api.officeworks.ph/wp-content/uploads/2021/10/mongo_pencil_1.jpg" alt="PENCIL MONGGOL 1">
+            <h3>PENCIL MONGGOL 1</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="10">Add to Cart - Php 10</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="pencil monggol 2">
+            <img src="https://ncdsdental.com/wp-content/uploads/2021/06/A2435-Mongol-Pencil-2.jpg" alt="PENCIL MONGGOL 2">
+            <h3>PENCIL MONGGOL 2</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="10">Add to Cart - Php 10</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="perdible(per pack)">
+            <img src="https://img.lazcdn.com/g/ff/kf/S0aeac8a861944f75976c4de444bc2264t.jpg_720x720q80.jpg" alt="PERDIBLE(PER PACK)">
+            <h3>PERDIBLE(PER PACK)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="permanent marker (black hbw )">
+            <img src="https://ibitsphil.com/wp-content/uploads/2018/03/HBW-OFFICE-BLACK-MARKER-1-1-1.jpg" alt="PERMANENT MARKER (BLACK HBW)">
+            <h3>PERMANENT MARKER (BLACK HBW)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="permanent marker (black pilot)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTFCnx66UwEH0amAF7S2mUobTz_sWMxmar5uA&s" alt="PERMANENT MARKER (BLACK PILOT)">
+            <h3>PERMANENT MARKER (BLACK PILOT)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="permanent marker (red hbw )">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTPesMhOxPBIKf35ma1QUzFzbdQQOX2zw97_A&s" alt="PERMANENT MARKER (RED HBW )">
+            <h3>PERMANENT MARKER (RED HBW)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="permanent marker (red pilot)">
+            <img src="https://oneclick.ph/cdn/shop/products/PilotPermanentMarkerFine4mmRed.jpg?v=1587990506&width=1445" alt="PERMANENT MARKER (RED PILOT)">
+            <h3>PERMANENT MARKER (RED PILOT)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="photo paper (per pack)">
+            <img src="https://m.media-amazon.com/images/I/41npwqQ7DoL._AC_UF1000,1000_QL80_.jpg" alt="PHOTO PAPER (PER PACK)">
+            <h3>PHOTO PAPER (PER PACK)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="100">Add to Cart - Php 100</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="pilot permanent refill ink">
+            <img src="https://www.bizasiatrading.com/cdn/shop/products/Pilot-Permanent-Marker-Ink-Black_600x600.jpg?v=1591541208" alt="PILOT PERMANENT REFILL INK">
+            <h3>PILOT PERMANENT REFILL INK</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="pilot whiteboard refill ink">
+            <img src="https://ph-test-11.slatic.net/p/08d3b4dd0922ba8c53a0ac7c1d41655e.jpg" alt="PILOT WHITEBOARD REFILL INK">
+            <h3>PILOT WHITEBOARD REFILL INK</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="plastic cover">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRnMcSRWXffhmDD1QJBuUEp5ykX4F9HEnUdZg&s" alt="PLASTIC COVER">
+            <h3>PLASTIC COVER</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="10">Add to Cart - Php 10</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="plastic envelope long">
+            <img src="https://officeworks-dcn.sgp1.digitaloceanspaces.com/2022/03/Adventurer-Plastic-Envelope-Long.jpg" alt="PLASTIC ENVELOPE LONG">
+            <h3>PLASTIC ENVELOPE LONG</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="plastic envelope short">
+            <img src="https://officeworks-dcn.sgp1.digitaloceanspaces.com/2022/03/Adventurer-Plastic-Envelope-Short.jpg" alt="PLASTIC ENVELOPE SHORT">
+            <h3>PLASTIC ENVELOPE SHORT</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="protractor">
+            <img src="https://supplies.com.ph/wp-content/uploads/2023/05/Untitled-design-2024-08-07T142040.692.jpg" alt="PROTRACTOR">
+            <h3>PROTRACTOR</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="push pin big (per box)">
+            <img src="https://images.ctfassets.net/f1fikihmjtrp/o9AiKH6y5zU84YnUYMCQj/d731e974c3f88b073f9c370cc7255fb8/57372-1004-M-4ww.jpg" alt="PUSH PIN BIG (PER BOX)">
+            <h3>PUSH PIN BIG (PER BOX)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="pushpins (box)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQQxYlbVReE-7_ogB2ReEJ9Qrxz95PvZ68_w&s" alt="PUSHPINS (BOX)">
+            <h3>PUSHPINS (BOX)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="rubberband (per box)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSaKFYCruwX2Eolb83xUnV-Axa1B8lIk26n3g&s" alt="RUBBERBAND (PER BOX)">
+            <h3>RUBBERBAND (PER BOX)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="ruler">
+            <img src="https://hbw.ph/wp-content/uploads/2017/10/hbw-ruler-12-inch-transparent.jpg" alt="RULER">
+            <h3>RULER</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="scissors">
+            <img src="https://hbw.ph/wp-content/uploads/2018/04/sdi-scissors-5837-1.jpg" alt="SCISSORS">
+            <h3>SCISSORS</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="scissors big">
+            <img src="https://down-ph.img.susercontent.com/file/ph-11134207-7r98v-m0cjsmyr6u4k00" alt="SCISSORS BIG">
+            <h3>SCISSORS BIG</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="100">Add to Cart - Php 100</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="scotch tape (big)">
+            <img src="https://media.rs-online.com/F7271280-01.jpg" alt="SCOTCH TAPE (BIG)">
+            <h3>SCOTCH TAPE (BIG)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="scotch tape (small)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT1HV-jHWsjMTTlxDnW-ehKowlYuP60TO393g&s" alt="SCOTCH TAPE (SMALL)">
+            <h3>SCOTCH TAPE (SMALL)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="sharpener">
+            <img src="https://api.officeworks.ph/wp-content/uploads/2021/10/Sharpener-2-hole-Plastic-Assorted.jpg" alt="SHARPENER">
+            <h3>SHARPENER</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="sharpener matrix">
+            <img src="https://down-ph.img.susercontent.com/file/ph-11134207-7r98v-lmy8v67tqwsv5b" alt="SHARPENER MATRIX">
+            <h3>SHARPENER MATRIX</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="sliding folder (a-4)">
+            <img src="https://img.lazcdn.com/g/p/27fe7e4a2925626fc60687f715ae47b8.jpg_720x720q80.jpg" alt="SLIDING FOLDER (A-4)">
+            <h3>SLIDING FOLDER (A-4)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="15">Add to Cart - Php 15</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="sliding folder (long)">
+            <img src="https://officemono.com/cdn/shop/products/SlidingFolderLong.jpg?v=1646193790" alt="SLIDING FOLDER (LONG)">
+            <h3>SLIDING FOLDER (LONG)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="15">Add to Cart - Php 15</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="special paper a4 (per pack)">
+            <img src="https://papercart.ph/cdn/shop/products/6_5852f002-3d5b-4191-880f-ce2ca0a537bc.jpg?v=1723361118&width=1920" alt="SPECIAL PAPER A4 (PER PACK)">
+            <h3>SPECIAL PAPER A4 (PER PACK)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="100">Add to Cart - Php 100</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="special paper long (per pack)">
+            <img src="https://papercart.ph/cdn/shop/files/Shopify_30.png?v=1725723882&width=1445" alt="SPECIAL PAPER LONG (PER PACK)">
+            <h3>SPECIAL PAPER LONG (PER PACK)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="100">Add to Cart - Php 100</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="stamp pad ink blue">
+            <img src="https://www.nationalbookstore.com/40179-thickbox_default/orions-stamp-pad-no-2-blue.jpg" alt="STAMP PAD INK BLUE">
+            <h3>STAMP PAD INK BLUE</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="staple remover">
+            <img src="https://hbw.ph/wp-content/uploads/2022/08/staple-remover-Flier-type-scaled.jpg" alt="STAPLE REMOVER">
+            <h3>STAPLE REMOVER</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="staple wire big">
+            <img src="https://www.officewarehouse.com.ph/__resources/_web_data_/products/products/image_gallery/4126-A.jpg" alt="STAPLE WIRE BIG">
+            <h3>STAPLE WIRE BIG</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="staple wire small">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQLjD_0GgP39jEvzGyMsltZPjqNVWPY5CgZTw&s" alt="STAPLE WIRE SMALL">
+            <h3>STAPLE WIRE SMALL</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="stapler big">
+            <img src="https://smstationery.com.ph/cdn/shop/files/10088013-max-HD50R---BEIGE.png?v=1709177462" alt="STAPLER BIG">
+            <h3>STAPLER BIG</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="100">Add to Cart - Php 100</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="stapler small">
+            <img src="https://hbw.ph/wp-content/uploads/2023/04/9001-Blue-final-e1682400457632.jpg" alt="STAPLER SMALL">
+            <h3>STAPLER SMALL</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="100">Add to Cart - Php 100</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="sticker paper (per packs)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQd4it9WE4kHDZyUpdEru8NlrE-_RpV5cq28g&s" alt="STICKER PAPER (PER PACKS)">
+            <h3>STICKER PAPER (PER PACKS)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="100">Add to Cart - Php 100</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="tape dispenser (big)">
+            <img src="https://ceresasiamarketing.com/cdn/shop/products/LL50-VIOLET1_1024x1024.jpg?v=1597050618" alt="TAPE DISPENSER (BIG)">
+            <h3>TAPE DISPENSER (BIG)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="100">Add to Cart - Php 100</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="thumbtacks (per box)">
+            <img src="https://laz-img-sg.alicdn.com/p/c4a6288e10d18320e3f7e5aec601aa4d.jpg" alt="THUMBTACKS (PER BOX)">
+            <h3>THUMBTACKS (PER BOX)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="tissue">
+            <img src="https://tork-images.essity.com/images-c5/837/385837/optimized-AzureJPG2K/2311408-f1-pack-lr.jpg?w=800&h=800&imPolicy=dynamic" alt="TISSUE">
+            <h3>TISSUE</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="20">Add to Cart - Php 20</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="water color">
+            <img src="https://kajabi-storefronts-production.kajabi-cdn.com/kajabi-storefronts-production/file-uploads/blogs/2147485546/images/a7bfb3c-7222-56-a0cc-5f3f7666b0fb_Untitled_design_2_.png" alt="WATER COLOR">
+            <h3>WATER COLOR</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="100">Add to Cart - Php 100</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="white board marker (black daigno )">
+            <img src="https://shopsuki.ph/cdn/shop/files/4809015288641_600x600_crop_center.jpg?v=1750752329" alt="WHITE BOARD MARKER (BLACK DAIGNO )">
+            <h3>WHITE BOARD MARKER (BLACK DAIGNO)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="white board marker (black pilot)">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSj0gG25ExjLsx8kemABDFWL9dAtfXfEEuIKA&s" alt="WHITE BOARD MARKER (BLACK PILOT)">
+            <h3>WHITE BOARD MARKER (BLACK PILOT)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="white board marker (blue hbw)">
+            <img src="https://hbw.ph/wp-content/uploads/2021/06/hbwsdi-WBmarker-blue-scaled.jpg" alt="WHITE BOARD MARKER (BLUE HBW)">
+            <h3>WHITE BOARD MARKER (BLUE HBW)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="white board marker (red flexi)">
+            <img src="https://hbw.ph/wp-content/uploads/2017/10/HBW-OFFICE-RED-MARKER-1-1-1.jpg" alt="WHITE BOARD MARKER (RED FLEXI)">
+            <h3>WHITE BOARD MARKER (RED FLEXI)</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="whiteboard">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTU2cjscWZ34H9twdfycn9mlVjdwekKrhavyQ&s" alt="WHITEBOARD">
+            <h3>WHITEBOARD</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="500">Add to Cart - Php 500</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="whiteboard marker">
+            <img src="https://hbw.ph/wp-content/uploads/2021/06/hbwsdi-WBmarker-black-scaled.jpg" alt="WHITEBOARD MARKER">
+            <h3>WHITEBOARD MARKER</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="yarn">
+            <img src="https://m.media-amazon.com/images/I/81ojxqSBLFL._AC_SL1500_.jpg" alt="YARN">
+            <h3>YARN</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="50">Add to Cart - Php 50</button>
+            </div>
+        </div>
+        <div class="item" data-category="supplies" data-keywords="yellow pad">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRBi21Xu0vYPjd-CsjdW08cZrdXHJSwuGN-lA&s" alt="YELLOW PAD">
+            <h3>YELLOW PAD</h3>
+            <div class="video-preview">Available in store!</div>
+            <div class="size-options">
+                <button class="add-to-cart" data-price="30">Add to Cart - Php 30</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cart sidebar (moved to top-right, Lazada-like) -->
+    <div id="cart" aria-hidden="true">
+        <button class="close-cart" id="cart-close" aria-label="Close cart">&times;</button>
+        <h2>Your Cart</h2>
+        <ul id="cart-items"></ul>
+        <div id="cart-total" style="margin-top:12px; font-weight:700;">Total: Php 0</div>
+        <button id="checkout-button" style="margin-top:12px; background:#021764; color:white; padding:12px; border-radius:6px; border:none; width:100%;">Proceed to Checkout</button>
+    </div>
+
+    <!-- small placeholder kept for compatibility -->
+    <div id="cart-placeholder" aria-hidden="true"></div>
+
+    <!-- Payment Modal -->
+    <div id="payment-modal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content">
+            <span class="close" id="payment-close" role="button" aria-label="Close payment modal">&times;</span>
+            <h2>Payment Method</h2>
+            <form id="payment-form">
+                <label for="payment-method">Select Payment Method:</label>
+                <select id="payment-method">
+                    <option value="credit">Credit Card</option>
+                    <option value="paypal">PayPal</option>
+                    <option value="cod">Cash on Delivery</option>
+                </select>
+
+                <div id="credit-card-details" style="display: none;">
+                    <label for="card-number">Card Number:</label>
+                    <input type="text" id="card-number" placeholder="1234 5678 9012 3456">
+
+                    <label for="expiry-date">Expiry Date:</label>
+                    <input type="text" id="expiry-date" placeholder="MM/YY">
+
+                    <label for="cvv">CVV:</label>
+                    <input type="text" id="cvv" placeholder="123">
+                </div>
+
+                <button type="button" id="pay-button">Pay Now</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmation-modal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content">
+            <span class="close" id="confirmation-close" role="button" aria-label="Close confirmation modal">&times;</span>
+            <h2>Checkout Confirmed!</h2>
+            <p>Your order has been placed successfully.</p>
+            <p>Thank you for shopping with JCSGO CONNECT!</p>
+            <button id="continue-shopping" style="background-color: #2196f3; color: white; border: none; padding: 10px; cursor: pointer; border-radius: 4px;">Continue Shopping</button>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2025 JCSGO CONNECT. All rights reserved.</p>
+    </footer>
+
+    <script>
+    // Consolidated and fixed JS
+    const navLinks = document.querySelectorAll('nav a');
+    const homeButton = document.getElementById('home-button');
+    const items = document.querySelectorAll('.item');
+    const searchInput = document.getElementById('search-input');
+    const searchButton = document.getElementById('search-button');
+    const cartItemsContainer = document.getElementById('cart-items');
+    const cartTotal = document.getElementById('cart-total');
+    const checkoutButton = document.getElementById('checkout-button');
+    const cartToggle = document.getElementById('cart-toggle');
+    const cartClose = document.getElementById('cart-close');
+    const cartCount = document.getElementById('cart-count');
+    let activeCategory = null;
+    const cart = [];
+
+    // Modal elements
+    const paymentModal = document.getElementById('payment-modal');
+    const paymentClose = document.getElementById('payment-close');
+    const confirmationModal = document.getElementById('confirmation-modal');
+    const confirmationClose = document.getElementById('confirmation-close');
+    const continueShopping = document.getElementById('continue-shopping');
+    const paymentMethod = document.getElementById('payment-method');
+    const creditCardDetails = document.getElementById('credit-card-details');
+    const payButton = document.getElementById('pay-button');
+
+    // initialize cart badge
+    cartCount.style.display = 'none';
+    cartCount.textContent = '0';
+
+    function updateCartDisplay() {
+        cartItemsContainer.innerHTML = '';
+        let total = 0;
+        cart.forEach((item, index) => {
+            const li = document.createElement('li');
+            const sizeText = item.size ? ` (${item.size})` : '';
+            li.innerHTML = `${item.name}${sizeText} - Php ${item.price.toFixed(2)} <button class="remove-item" data-index="${index}">Remove</button>`;
+            cartItemsContainer.appendChild(li);
+            total += item.price;
+        });
+        cartTotal.textContent = `Total: Php ${total.toFixed(2)}`;
+        // update cart badge
+        cartCount.textContent = cart.length;
+        cartCount.style.display = cart.length ? 'inline-block' : 'none';
+
+        // Add remove event listeners
+        document.querySelectorAll('.remove-item').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const index = parseInt(e.target.getAttribute('data-index'));
+                if (!Number.isNaN(index)) {
+                    cart.splice(index, 1);
+                    updateCartDisplay();
+                }
+            });
+        });
+    }
+
+    // Single nav handler: Home, categories
+    navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (link.id === 'home-button') {
+                activeCategory = null;
+                searchInput.value = '';
+                document.getElementById('home-screen').style.display = 'flex';
+                filterItems(); // when no category, default hide all items
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+
+            // category link clicked
+            activeCategory = link.getAttribute('data-category');
+            document.getElementById('home-screen').style.display = 'none';
+            filterItems();
+            window.scrollTo({ top: document.getElementById('items').offsetTop - 80, behavior: 'smooth' });
+        });
+    });
+
+    // Add to cart handlers
+    document.addEventListener('click', (e) => {
+        if (e.target && e.target.classList.contains('add-to-cart')) {
+            const button = e.target;
+            const itemElem = button.closest('.item');
+            if (!itemElem) return;
+            const name = itemElem.querySelector('h3')?.textContent?.trim() || 'Item';
+            const size = button.getAttribute('data-size') || '';
+            const priceAttr = button.getAttribute('data-price') || '';
+            const price = parseFloat(priceAttr) || 0;
+            cart.push({ name, size, price });
+            updateCartDisplay();
+        }
+    });
+
+    // Search behavior:
+    // If a category is active, search filters inside that category.
+    // If no category active and search term present, show matching items across all categories.
+    searchButton.addEventListener('click', (e) => {
+        const term = (searchInput.value || '').trim();
+        if (term) {
+            // hide hero when searching
+            document.getElementById('home-screen').style.display = 'none';
+        }
+        // When searching with no category, allow matches across all categories
+        filterItems();
+    });
+
+    searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            searchButton.click();
+        }
+    });
+
+    function filterItems() {
+        const searchTerm = (searchInput.value || '').toLowerCase().trim();
+        const searching = searchTerm.length > 0;
+        items.forEach(item => {
+            const itemCategory = item.getAttribute('data-category') || '';
+            const keywords = (item.getAttribute('data-keywords') || '').toLowerCase();
+            const title = (item.querySelector('h3')?.textContent || '').toLowerCase();
+            const matchesSearch = searching ? (keywords.includes(searchTerm) || title.includes(searchTerm)) : true;
+            let matchesCategory;
+            if (activeCategory) {
+                matchesCategory = (itemCategory === activeCategory);
+            } else {
+                // when no activeCategory: show nothing by default unless searching
+                matchesCategory = searching ? true : false;
+            }
+
+            if (matchesCategory && matchesSearch) {
+                item.classList.add('show');
+            } else {
+                item.classList.remove('show');
+            }
+        });
+    }
+
+    // Checkout button
+    checkoutButton.addEventListener('click', () => {
+        if (cart.length === 0) {
+            alert('Your cart is empty!');
+            return;
+        }
+        paymentModal.style.display = 'block';
+        paymentModal.setAttribute('aria-hidden', 'false');
+        setTimeout(() => paymentModal.classList.add('show'), 10);
+    });
+
+    // Cart toggle (open/close sidebar)
+    cartToggle.addEventListener('click', () => {
+        const cartEl = document.getElementById('cart');
+        cartEl.classList.add('open');
+        cartEl.setAttribute('aria-hidden', 'false');
+        cartToggle.setAttribute('aria-expanded', 'true');
+    });
+    cartClose.addEventListener('click', () => {
+        const cartEl = document.getElementById('cart');
+        cartEl.classList.remove('open');
+        cartEl.setAttribute('aria-hidden', 'true');
+        cartToggle.setAttribute('aria-expanded', 'false');
+    });
+
+    // Close payment modal
+    paymentClose.addEventListener('click', () => {
+        paymentModal.classList.remove('show');
+        paymentModal.setAttribute('aria-hidden', 'true');
+        setTimeout(() => {
+            paymentModal.style.display = 'none';
+        }, 300);
+    });
+
+    // Show/hide credit card details
+    paymentMethod.addEventListener('change', () => {
+        creditCardDetails.style.display = (paymentMethod.value === 'credit') ? 'block' : 'none';
+    });
+
+    // Pay button
+    payButton.addEventListener('click', () => {
+        // Basic demonstration processing
+        paymentModal.classList.remove('show');
+        paymentModal.setAttribute('aria-hidden', 'true');
+        setTimeout(() => {
+            paymentModal.style.display = 'none';
+            confirmationModal.style.display = 'block';
+            confirmationModal.setAttribute('aria-hidden', 'false');
+            setTimeout(() => confirmationModal.classList.add('show'), 10);
+            // Clear cart after confirmation
+            cart.length = 0;
+            updateCartDisplay();
+        }, 300);
+    });
+
+    // Close confirmation modal
+    confirmationClose.addEventListener('click', () => {
+        confirmationModal.classList.remove('show');
+        confirmationModal.setAttribute('aria-hidden', 'true');
+        setTimeout(() => {
+            confirmationModal.style.display = 'none';
+        }, 300);
+    });
+
+    // Continue shopping
+    continueShopping.addEventListener('click', () => {
+        confirmationModal.classList.remove('show');
+        confirmationModal.setAttribute('aria-hidden', 'true');
+        setTimeout(() => {
+            confirmationModal.style.display = 'none';
+        }, 300);
+    });
+
+    // Close modals when clicking outside
+    window.addEventListener('click', (e) => {
+        if (e.target === paymentModal) {
+            paymentModal.classList.remove('show');
+            paymentModal.setAttribute('aria-hidden', 'true');
+            setTimeout(() => paymentModal.style.display = 'none', 300);
+        }
+        if (e.target === confirmationModal) {
+            confirmationModal.classList.remove('show');
+            confirmationModal.setAttribute('aria-hidden', 'true');
+            setTimeout(() => confirmationModal.style.display = 'none', 300);
+        }
+    });
+
+    // Home screen CTA handlers
+    const homeScreen = document.getElementById('home-screen');
+    document.getElementById('shop-now').addEventListener('click', () => {
+        homeScreen.style.display = 'none';
+        // set default to supplies section when user taps Shop Now
+        activeCategory = 'supplies';
+        filterItems();
+        window.scrollTo({ top: document.getElementById('items').offsetTop - 80, behavior: 'smooth' });
+    });
+    document.getElementById('learn-more').addEventListener('click', () => {
+        alert('JCSGO CONNECT helps students and teachers get quality supplies and uniforms. Use the category tabs to filter and the cart icon to review orders.');
+    });
+
+    // Initial state: show hero, no items
+    filterItems();
+
+    //Log out functionality
+    document.getElementById('logout-button').addEventListener('click', () => {
+        if (confirm('Are you sure you want to log out?')) {
+            window.location.href = 'login Page.html'; // Redirect to login page
+        }
+    });
+    </script>
+</body>
+</html>

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>JCSGO Connect - Login / Sign Up</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #0a47cb 0%, #1e90ff 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-container {
+            background: #6495ed;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(10, 71, 203, 0.25);
+            padding: 28px 24px;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .toggle {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .toggle button {
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: none;
+            background: rgba(10,71,203,0.12);
+            color: #021764;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .toggle button.active { background: linear-gradient(90deg,#0a47cb,#1e90ff); color: #fff; }
+
+        .form-panel { display: none; text-align: left; }
+        .form-panel.show { display: block; }
+        .form-panel label { display:block; margin-bottom:6px; font-weight:600; color:#021764; }
+        .form-panel input[type="text"],
+        .form-panel input[type="password"],
+        .form-panel input[type="email"] {
+            width:100%; padding:10px; margin-bottom:12px; border-radius:8px; border:1px solid #b3c6ff; box-sizing:border-box;
+        }
+
+        .form-actions { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:6px; }
+        .form-actions .primary {
+            background: linear-gradient(90deg, #0a47cb 60%, #1e90ff 100%);
+            color: #fff; border: none; border-radius: 8px; padding: 10px 14px; cursor:pointer; font-weight:700;
+        }
+        .form-actions .secondary { background: transparent; border:none; color:#021764; cursor:pointer; font-weight:600; text-decoration:underline; }
+
+        .error { color:#d32f2f; font-size:0.95rem; display:none; margin-bottom:8px; }
+        .success { color:#2e7d32; font-size:0.95rem; display:none; margin-bottom:8px; }
+
+        .debug-users { margin-top:14px; font-size:13px; color:#021764; background:rgba(255,255,255,0.95); padding:8px; border-radius:8px; display:none; max-height:200px; overflow:auto; text-align:left; }
+        .debug-users .user-row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 4px; border-bottom:1px dashed rgba(0,0,0,0.06); }
+        .debug-users .user-row:last-child { border-bottom: none; }
+        .debug-users .username { font-weight:700; color:#021764; }
+        .debug-users .delete-user { background:#e53935; color:#fff; border:none; padding:6px 8px; border-radius:6px; cursor:pointer; font-size:12px; }
+        .debug-users .delete-user:hover{ background:#c62828; }
+
+        .small { font-size:0.9rem; color:#021764; display:block; margin-top:8px; text-align:center; }
+
+        @media (max-width:420px){
+            .login-container { padding:20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h2 style="color:#0a47cb; margin-bottom:12px;">JCSGO Connect</h2>
+
+        <div class="toggle" role="tablist" aria-label="Auth toggle">
+            <button id="btnSignIn" class="active" aria-selected="true">Sign In</button>
+            <button id="btnSignUp">Sign Up</button>
+        </div>
+
+        <!-- Sign-in panel -->
+        <div id="panelSignIn" class="form-panel show" role="tabpanel">
+            <div class="error" id="signinError"></div>
+            <div class="success" id="signinSuccess"></div>
+            <label for="signinUsername">Username</label>
+            <input type="text" id="signinUsername" placeholder="Username" autocomplete="username">
+            <label for="signinPassword">Password</label>
+            <input type="password" id="signinPassword" placeholder="Password" autocomplete="current-password">
+            <div class="form-actions">
+                <button id="signInBtn" class="primary" type="button">Sign In</button>
+                <a href="#" class="small" id="forgotLink">Forgot password?</a>
+            </div>
+        </div>
+
+        <!-- Sign-up panel -->
+        <div id="panelSignUp" class="form-panel" role="tabpanel" aria-hidden="true">
+            <div class="error" id="signupError"></div>
+            <div class="success" id="signupSuccess"></div>
+
+            <label for="signupFullname">Full name</label>
+            <input type="text" id="signupFullname" placeholder="Full name">
+
+            <label for="signupEmail">Email</label>
+            <input type="email" id="signupEmail" placeholder="you@example.com">
+
+            <label for="signupUsername">Choose a username</label>
+            <input type="text" id="signupUsername" placeholder="Username">
+
+            <label for="signupPassword">Password</label>
+            <input type="password" id="signupPassword" placeholder="Password">
+
+            <label for="signupConfirm">Confirm password</label>
+            <input type="password" id="signupConfirm" placeholder="Confirm password">
+
+            <div class="form-actions">
+                <button id="signUpBtn" class="primary" type="button">Create account</button>
+                <button id="cancelSignUp" class="secondary" type="button">Cancel</button>
+            </div>
+        </div>
+
+        <div class="small">Accounts (stored in LocalStorage) </div>
+
+        <!-- Optional debug view (hidden by default) to inspect stored users -->
+        <div id="debugUsers" class="debug-users" aria-hidden="true"></div>
+    </div>
+
+    <script>
+        // container: users array persisted in localStorage under key "jcsgo_users"
+        const STORAGE_KEY = 'jcsgo_users';
+
+        function loadUsers() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (err) {
+        // Could be JSON parse error or localStorage access error (SecurityError)
+        console.error('Failed to load users from storage', err);
+        return [];
+    }
+}
+
+        function saveUsers(users) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
+            renderDebugUsers(users);
+        }
+
+        function findUser(username) {
+            const users = loadUsers();
+            return users.find(u => u.username.toLowerCase() === (username||'').toLowerCase());
+        }
+
+        function addUser(user) {
+            const users = loadUsers();
+            users.push(user);
+            saveUsers(users);
+        }
+
+        // new: remove user by username (case-insensitive)
+        function removeUser(username) {
+            const existing = loadUsers();
+            const filtered = existing.filter(u => u.username.toLowerCase() !== (username||'').toLowerCase());
+            saveUsers(filtered);
+        }
+
+        // UI elements
+        const btnSignIn = document.getElementById('btnSignIn');
+        const btnSignUp = document.getElementById('btnSignUp');
+        const panelSignIn = document.getElementById('panelSignIn');
+        const panelSignUp = document.getElementById('panelSignUp');
+
+        const signinUsername = document.getElementById('signinUsername');
+        const signinPassword = document.getElementById('signinPassword');
+        const signInBtn = document.getElementById('signInBtn');
+        const signinError = document.getElementById('signinError');
+        const signinSuccess = document.getElementById('signinSuccess');
+
+        const signupFullname = document.getElementById('signupFullname');
+        const signupEmail = document.getElementById('signupEmail');
+        const signupUsername = document.getElementById('signupUsername');
+        const signupPassword = document.getElementById('signupPassword');
+        const signupConfirm = document.getElementById('signupConfirm');
+        const signUpBtn = document.getElementById('signUpBtn');
+        const signupError = document.getElementById('signupError');
+        const signupSuccess = document.getElementById('signupSuccess');
+        const cancelSignUp = document.getElementById('cancelSignUp');
+
+        const debugUsers = document.getElementById('debugUsers');
+
+        // toggle panels
+        function showPanel(panel) {
+            if (panel === 'signin') {
+                btnSignIn.classList.add('active'); btnSignUp.classList.remove('active');
+                panelSignIn.classList.add('show'); panelSignUp.classList.remove('show'); panelSignUp.setAttribute('aria-hidden','true');
+                panelSignIn.setAttribute('aria-hidden','false');
+            } else {
+                btnSignUp.classList.add('active'); btnSignIn.classList.remove('active');
+                panelSignUp.classList.add('show'); panelSignIn.classList.remove('show'); panelSignIn.setAttribute('aria-hidden','true');
+                panelSignUp.setAttribute('aria-hidden','false');
+            }
+            clearMessages();
+        }
+
+        btnSignIn.addEventListener('click', () => showPanel('signin'));
+        btnSignUp.addEventListener('click', () => showPanel('signup'));
+        cancelSignUp.addEventListener('click', () => showPanel('signin'));
+
+        function clearMessages() {
+            signinError.style.display = 'none'; signinError.textContent = '';
+            signinSuccess.style.display = 'none'; signinSuccess.textContent = '';
+            signupError.style.display = 'none'; signupError.textContent = '';
+            signupSuccess.style.display = 'none'; signupSuccess.textContent = '';
+        }
+
+        // simple client-side validation and storage 
+        signUpBtn.addEventListener('click', () => {
+            clearMessages();
+            const fullname = (signupFullname.value || '').trim();
+            const email = (signupEmail.value || '').trim();
+            const username = (signupUsername.value || '').trim();
+            const password = (signupPassword.value || '').trim();
+            const confirm = (signupConfirm.value || '').trim();
+
+            if (!username || !password || !confirm) {
+                signupError.textContent = 'Please provide username and password (and confirm).';
+                signupError.style.display = 'block';
+                return;
+            }
+            if (password !== confirm) {
+                signupError.textContent = 'Passwords do not match.';
+                signupError.style.display = 'block';
+                return;
+            }
+            if (findUser(username)) {
+                signupError.textContent = 'Username already exists. Choose another.';
+                signupError.style.display = 'block';
+                return;
+            }
+
+            // create user object (for demo we store plain password; in production hash server-side)
+            const user = {
+                username,
+                password,
+                fullname,
+                email,
+                createdAt: new Date().toISOString()
+            };
+
+            addUser(user);
+            signupSuccess.textContent = 'Account created — you can now sign in.';
+            signupSuccess.style.display = 'block';
+
+            // clear sign up fields (optional)
+            signupFullname.value = signupEmail.value = signupUsername.value = signupPassword.value = signupConfirm.value = '';
+
+            // switch to sign-in panel
+            setTimeout(() => showPanel('signin'), 900);
+        });
+
+        // sign-in handler
+        signInBtn.addEventListener('click', () => {
+            clearMessages();
+            const username = (signinUsername.value || '').trim();
+            const password = (signinPassword.value || '').trim();
+
+            if (!username || !password) {
+                signinError.textContent = 'Enter username and password.';
+                signinError.style.display = 'block';
+                return;
+            }
+
+            const user = findUser(username);
+
+            // fallback demo admin if no users exist (keeps original behavior)
+            if (!user && username === 'admin' && password === 'password123') {
+                signinSuccess.textContent = 'Login successful (admin). Redirecting...';
+                signinSuccess.style.display = 'block';
+                setTimeout(() => { window.location.href = 'JCSGO Connect.html'; }, 600);
+                return;
+            }
+
+            if (!user) {
+                signinError.textContent = 'No account found with that username.';
+                signinError.style.display = 'block';
+                return;
+            }
+
+            if (user.password !== password) {
+                signinError.textContent = 'Incorrect password.';
+                signinError.style.display = 'block';
+                return;
+            }
+
+            signinSuccess.textContent = 'Login successful. Redirecting...';
+            signinSuccess.style.display = 'block';
+
+            // successful login: redirect (demo)
+            setTimeout(() => { window.location.href = 'JCSGO Connect.html'; }, 600);
+        });
+
+        // debug: render stored users (optional -- hidden by default)
+        function renderDebugUsers(users) {
+            if (!debugUsers) return;
+            if (!users || users.length === 0) {
+                debugUsers.style.display = 'none';
+                debugUsers.setAttribute('aria-hidden','true');
+                debugUsers.innerHTML = '';
+                return;
+            }
+
+            debugUsers.style.display = 'block';
+            debugUsers.setAttribute('aria-hidden','false');
+
+            // list each user with a remove button
+            debugUsers.innerHTML = '<strong>Stored users (local demo)</strong><div style="height:8px"></div>' +
+                users.map(u => {
+                    return `<div class="user-row">
+                                <div>
+                                    <div class="username">${escapeHtml(u.username)}</div>
+                                    <div style="font-size:12px;color:#333">${u.email || 'no email'} — ${new Date(u.createdAt).toLocaleString()}</div>
+                                </div>
+                                <div>
+                                    <button class="delete-user" data-username="${escapeHtmlAttr(u.username)}" aria-label="Delete ${escapeHtmlAttr(u.username)}">Remove</button>
+                                </div>
+                            </div>`;
+                }).join('');
+        }
+
+        // helper to avoid simple injection when rendering usernames
+        function escapeHtml(str) {
+            return (str||'').toString().replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; });
+        }
+        function escapeHtmlAttr(str) { return escapeHtml(str).replace(/"/g, '&quot;'); }
+
+        // event delegation for delete buttons in debugUsers
+        debugUsers.addEventListener('click', (e) => {
+            const btn = e.target.closest('.delete-user');
+            if (!btn) return;
+            const username = btn.getAttribute('data-username');
+            if (!username) return;
+            if (!confirm(`Remove account "${username}"? This cannot be undone.`)) return;
+            removeUser(username);
+        });
+
+        // initialize: show sign-in, load existing users to debug view
+        showPanel('signin');
+        renderDebugUsers(loadUsers());
+    </script>
+</body>
+</html>
